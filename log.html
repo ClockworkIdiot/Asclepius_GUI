@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Asclepius log reader</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Reads the diagnostic log of a camera with Asclepius. Runs in your browser: no file is uploaded.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="log">
+<header>
+  <h1>Asclepius log reader</h1>
+</header>
+
+<section id="start">
+  <div class="say"><h2>Open a Diagnostic Log</h2>
+    <p>Choose EPL8LOG.DAT from the camera's memory card.<br>It stays on your computer and is NEVER uploaded anywhere.</p>
+    <p id="fault" role="alert" hidden></p></div>
+  <button id="choose" class="primary" disabled>Choose log file</button>
+</section>
+
+<details class="info" id="how"><summary>How to make a log</summary>
+  <ol>
+    <li>On the camera, set Custom Menu J (Utility) &gt; Diagnostic Log to Basic.</li>
+    <li>Make the problem happen, then take a photo, so that the log is written to the card.</li>
+    <li>Copy EPL8LOG.DAT off the card before you change the log level, because that clears the log.</li>
+  </ol>
+  <p>The log holds settings and events, no photos. To report a problem, attach EPL8LOG.DAT itself to an <a href="https://github.com/ClockworkIdiot/Asclepius_E-PL8/issues">issue on GitHub</a>, and say what you did and what happened.</p>
+</details>
+
+<section id="result" hidden>
+  <p id="about"></p>
+  <div class="ask">
+    <label>Camera start<select id="session"></select></label>
+    <label>Show<select id="level"><option value="all">All events</option><option value="basic">Basic events only</option><option value="warning">Warnings and errors</option><option value="error">Errors only</option></select></label>
+    <label class="wide">Find<input id="find" type="search" autocomplete="off"></label>
+    <button id="names">Add look names</button>
+    <button id="save">Save as text</button>
+  </div>
+  <div class="ask under"><span id="found" class="soft"></span><label class="check"><input type="checkbox" id="raw">Show the raw numbers</label></div>
+  <ol id="events"></ol>
+  <button id="more" hidden></button>
+  <p class="soft"><b>Warning:</b> something was skipped or corrected, and the camera carried on. <b>Error:</b> something failed, or events were lost. If the camera froze or crashed, the last events before that may not have reached the card.</p>
+  <p class="soft">Each time the camera is switched on, a new part of the log starts. "Add look names" reads your look set (my-looks.json), so that looks are shown by name.</p>
+</section>
+<div id="toast" role="status"></div>
+<script type="module" src="log.js"></script>
+</body>
+</html>
