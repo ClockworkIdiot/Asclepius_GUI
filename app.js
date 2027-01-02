@@ -9,7 +9,7 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const phone = () => matchMedia("(max-width:860px)").matches;
 
-let CAMERAS, CAMERA, BASES, defaults, engine, S, flash = "untested", run = 0, toastTimer, zip;
+let CAMERAS, CAMERA, BASES, defaults, engine, S, flash = "untested", run = 0, toastTimer, zip = null, refocus = null;
 
 // ---- the looks ----
 // A look: {id, slot, name, base, from, n, ...}. slot = the number in the look set's file, which the camera ties saved settings to; the page shows the place in the menu.
@@ -49,7 +49,7 @@ const tweaksOf = l => {                                       // those that coun
   return t;
 };
 const tweaked = l => Object.keys(tweaksOf(l)).length > 0;
-const keyOf = l => `${l.blacks} ${l.base} ${JSON.stringify(tweaksOf(l))}`;
+const keyOf = l => `${l.weaken ? "weakened " : ""}${l.blacks} ${l.base} ${JSON.stringify(tweaksOf(l))}`;
 const named = l => ({from: l.from, n: l.n, set: l.set, slot: l.slot, name: l.name, base: l.base, blacks: l.blacks, weaken: l.weaken, of: l.home ? l.of : null});
 // how close a look gets to its LUT: average colour difference (dE2000). 2.5 and 5 are the limits of lib/custom_look.py
 const MATCH = [["Very close", 1, "below 1", "You can hardly tell the look from the LUT."], ["Close", 2.5, "1 to 2.4", "Small differences, mostly seen side by side."],
@@ -144,6 +144,7 @@ function drawDetail() {
   drawName(l);
   drawPhoto(l);
   if (down && $("advanced")) $("advanced").scrollTop = down;
+  if (ready && refocus === l) { refocus = null; box.querySelector("input[name=base]:checked")?.focus({preventScroll: true}); }
 }
 // while another base mode is fitted, the sliders stay where they are (the same element, switched off), and the row of that mode shows how far it is
 const isBusy = l => !done(l) && !!l.want && !!l.panel && l.state !== "failed";
@@ -174,7 +175,7 @@ function advanced(l) {
   return `<section class="info" id="advanced" aria-label="Advanced" ${S.advanced ? "" : "hidden"}><div class="top"><b>Advanced</b><button class="link" data-do="basic">Close</button></div>
     <p>Tweak the look before it goes onto the camera. The settings on the camera still work on top of it.${off ? " <b>Choose your firmware file first.</b>" : ""}</p>
     <div class="tweaks">${fitting(l).map(g => `<div><h3>${g}</h3>${g === "Colour filter" ? `<p class="soft">How bright these colours come out. Greys stay as they are.</p>` : ""}${TWEAKS[g].map(([k, name, hint]) => `<label class="${t[k] ? "changed" : ""}"><b>${name}</b><i class="fault" id="f-${k}" ${atFault(l, k) ? "" : "hidden"}>${FAULT}</i><output id="o-${k}">${sign(l.tweaks?.[k] || 0)}</output>
-      <input type="range" id="t-${k}" data-tweak="${k}" min="${k === "fade" ? 0 : -10}" max="10" step="1" value="${l.tweaks?.[k] || 0}" ${off}>${hint ? `<small>${hint}</small>` : ""}</label>`).join("")}</div>`).join("")}</div>
+      <input type="range" id="t-${k}" aria-label="${name}" data-tweak="${k}" min="${k === "fade" ? 0 : -10}" max="10" step="1" value="${l.tweaks?.[k] || 0}" ${off}>${hint ? `<small>${hint}</small>` : ""}</label>`).join("")}</div>`).join("")}</div>
     <p id="limited" ${l.tw?.limited && l.tw.key === keyOf(l) ? "" : "hidden"}><b>The camera cannot take all of this.</b> The colours were moved as far as its colour stage allows.</p>
     ${bases(l)}
     <div class="row"><button data-do="reset" ${canReset(l) ? "" : "disabled"}>Reset</button></div>
@@ -197,7 +198,7 @@ async function retweak(l) {                                   // only the newest
   l.asking = true;
   try {
     await S.core;
-    while (me === run && S.core && pending(l)) { key = keyOf(l); l.tw = {key, ...await engine.tweaked(named(l), tweaksOf(l))}; }
+    while (me === run && S.core && pending(l)) { const weak = l.weaken; key = keyOf(l); const r = await engine.tweaked(named(l), tweaksOf(l)); if (l.weaken === weak) l.tw = {key, ...r}; }
   } catch (e) { l.gaveUp = key; trouble(e); } finally { l.asking = false; }      // not again for the same settings
   if (me !== run || !S.core) return;
   drawList(); drawFoot();
@@ -232,7 +233,8 @@ async function showOpened() {                                 // looks of an ope
   for (const l of S.looks.filter(l => l.from === "set" && !l.cam && !l.blind)) {
     await S.core;
     if (me !== run || !S.core) return;
-    try { const {cam, table} = await engine.raw(l.set, l.n, l.weaken); l.cam = cam; l.table2 = table; } catch (e) { if (!(e instanceof Refused)) return trouble(e); l.blind = true; }
+    const weak = l.weaken, mine = () => l.weaken === weak;     // weakened or changed back meanwhile: that asks again itself
+    try { const {cam, table} = await engine.raw(l.set, l.n, weak); if (mine()) { l.cam = cam; l.table2 = table; } } catch (e) { if (!(e instanceof Refused)) return trouble(e); if (mine()) l.blind = true; }
     drawList(); if (S.chosen === l.id) keep(drawDetail);
   }
 }
@@ -297,13 +299,14 @@ function goHome(l) {
   for (const k of HOME) l[k] = l.home[k];
   l.home = null;
 }
-function putBack(l, was) {                                     // Undo of Reset. The name and the slot are not Reset's, and whatever is still working for this look must not write into it
+function putBack(l, was) {                                     // Undo of Reset and of Weaken. The name and the slot are not theirs, and whatever is still working for this look must not write into it
   const {name, slot, asking} = l;
   for (const k of Object.keys(l)) delete l[k];
   Object.assign(l, was, {name, slot, asking, job: {}});
 }
 async function setBase(l, base) {
   S.unsaved = true;
+  refocus = document.activeElement?.name === "base" ? l : null;      // the keyboard focus goes with the list; drawDetail puts it back when the look is ready
   if (l.home?.base === base) goHome(l);
   else if (!own(l)) {
     l.home = Object.fromEntries(HOME.map(k => [k, l[k]])); l.from = "lut"; l.blacks = "reduced"; l.want = base;
@@ -346,7 +349,20 @@ function toast(text, undo) {
 }
 function dialog(html) { $("dialog").innerHTML = html; if (!$("dialog").open) $("dialog").showModal(); }
 const close = () => $("dialog").close();
-$("dialog").addEventListener("close", () => engine?.stop());  // also with Esc: a build that is running ends
+$("dialog").addEventListener("close", () => {                 // also with Esc, which a page cannot always hold back
+  engine?.stop();                                             // a build that is running ends
+  if ($("dialog").open) return;
+  if (zip && !zip.saved) dialog(`<h2>The zip has not been saved yet.</h2><p>If you close this dialog without saving, the new firmware file will disappear in a puff of smoke.</p>
+    <div class="row"><button class="primary" data-do="savezip">Save zip</button><button data-do="dropzip">Close without saving</button></div>`);
+  else zip = null;                                            // never offered again after a later build
+});
+const closed = () => new Promise(r => $("dialog").addEventListener("close", function f() { if (!$("dialog").open) { $("dialog").removeEventListener("close", f); r(); } }));
+async function question(html) {                               // true: the button data-do="yes". Close, Esc and anything else: no
+  const d = $("dialog");
+  d.returnValue = ""; dialog(html); d.querySelector("[data-do=close]").focus();
+  await closed();
+  return d.returnValue === "yes";
+}
 function trouble(e) {                                         // something nobody can put right on the page
   if (e?.message === "stopped") return;
   console.warn(e);
@@ -464,6 +480,12 @@ async function openSet(file) {
     $("toast").innerHTML = "";
     return e instanceof Refused ? dialog(`<h2>${esc(file.name)} cannot be opened</h2><p>${esc(clean(e.message))}</p><div class="row"><button data-do="close">Close</button></div>`) : trouble(e);
   }
+  while ($("dialog").open) await closed();                    // a build that is running, and its file, come first
+  if (s === S && S.unsaved) {
+    $("toast").innerHTML = "";
+    if (!await question(`<h2>Open ${esc(file.name)}?</h2><p>Your changes have not been saved. Opening this look set will replace all looks on the page, any current changes will be lost.</p>
+      <div class="row"><button data-do="yes">Open and lose changes</button><button data-do="close">Cancel</button></div>`)) return;
+  }
   if (s !== S) return;
   const before = [S.looks, S.byHand, S.chosen, S.set, S.unsaved];
   S.looks = r.looks.map(l => l.default ? {...defaults.find(d => d.slot === l.default), id: S.next++, slot: l.slot, name: l.name, from: "default", n: l.default, of: l.default, tweaks: l.tweaks} : {...l, id: S.next++, from: "set", set: r.set, n: l.slot});
@@ -530,7 +552,7 @@ async function make() {
     return trouble(e);
   }
   if (me !== run || !$("dialog").open) return;
-  zip = r.zip;
+  zip = {blob: r.zip, saved: false};
   dialog(`<h2>The firmware file is ready</h2>
     ${tested ? `<p>Modified firmware can brick a camera. ${r.release ? `This is the same file as the release ${esc(r.release)}, which was tested on a camera.` : "This set of looks has not been tried on a camera."}</p>`
       : `<p class="stop"><b>Do not flash this file.</b> No firmware built on this page has been tested on a camera yet.</p>`}
@@ -555,7 +577,7 @@ const DO = {
   weaken() {
     const l = look(S.chosen), was = {...l};
     Object.assign(l, {weaken: true, broken: null, cam: null, table2: null, shown: null, tw: null, tables: {}}); S.unsaved = true; draw(); showOpened();
-    toast("Colours weakened", () => { Object.assign(l, was); draw(); });
+    toast("Colours weakened", () => { putBack(l, was); S.unsaved = true; if (!S.byHand) group(); draw(); showOpened(); });
   },
   again() { const l = look(S.chosen); l.state = "waiting"; show(l); fitAll(); },
   basic() { setMode(false); },
@@ -566,15 +588,18 @@ const DO = {
     const l = look(id), i = S.looks.indexOf(l), shown = id === S.chosen;
     S.looks.splice(i, 1); if (shown) S.chosen = (S.looks[i] || S.looks[i - 1])?.id; S.unsaved = true; document.body.classList.remove("one"); draw();
     const s = S;
-    if (own(l)) setTimeout(() => { if (s === S && !s.looks.includes(l)) engine.ask("forget", l.n).catch(() => {}); }, 30000);
+    const later = own(l) && setTimeout(() => { if (s === S && !s.looks.includes(l)) engine.ask("forget", l.n).catch(() => {}); }, 30000);
     toast(`${l.name} removed`, () => {
       if (S !== s) return;
       if (S.looks.length >= CAMERA.slots) return toast("All slots are taken now. Remove another look first.");
+      clearTimeout(later);                                    // from now on another Undo may bring it back, too
       if (S.looks.some(o => o.slot === l.slot)) l.slot = freeSlot();
       S.looks.splice(Math.min(i, S.looks.length), 0, l); if (shown || !look(S.chosen)) S.chosen = l.id; S.unsaved = true; if (!S.byHand) group(); draw(); fitAll();
     });
   },
-  make, download() { give(zip, `asclepius-${CAMERA.id}.zip`); S.unsaved = false; }
+  yes: () => $("dialog").close("yes"),
+  make, download() { give(zip.blob, `asclepius-${CAMERA.id}.zip`); zip.saved = true; S.unsaved = false; },
+  savezip() { DO.download(); close(); }, dropzip() { zip = null; close(); }
 };
 document.addEventListener("click", e => {
   const b = e.target.closest("button");
@@ -610,7 +635,8 @@ $("group").onclick = () => { S.byHand = false; S.unsaved = true; group(); drawLi
 $("build").onclick = askBuild;
 $("open-set").onclick = () => pick(false, ([f]) => openSet(f));
 $("save-set").onclick = saveSet;
-addEventListener("beforeunload", e => { if (S?.unsaved) e.preventDefault(); });
+for (const e of ["focusin", "pointerdown"]) addEventListener(e, () => refocus = null);      // moved on to something else
+addEventListener("beforeunload", e => { if (S?.unsaved || (zip && !zip.saved)) e.preventDefault(); });
 
 $("looks").addEventListener("keydown", e => {                 // the same without a mouse
   const b = e.target.closest(".look"), by = {ArrowUp: -1, ArrowDown: 1}[e.key];

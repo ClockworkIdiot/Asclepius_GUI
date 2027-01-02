@@ -19,8 +19,8 @@
   "looks": "looks/epl8.json",
   "tables": "looks/epl8-tables.json",
   "engine": {
-   "bundle": "engine.zip?5a179cfd0a80",
-   "sha256": "5a179cfd0a80eaff2e227b38856c81e72334efa33e8c449c50b34c6008ea96ae"
+   "bundle": "engine.zip?85cb031130f8",
+   "sha256": "85cb031130f801e6b6ab2063657d238f9249cd137ba4a351018c6bcb1faac6f7"
   },
   "version": "Asclepius v0.2"
  }

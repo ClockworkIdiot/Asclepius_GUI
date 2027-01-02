@@ -7,7 +7,7 @@
 :root{color-scheme:light dark;
  --ground:light-dark(#bdbdbd,#2a2f2b);--panel:light-dark(#d6d6d6,#373d38);--field:light-dark(#efefef,#202421);
  --ink:light-dark(#161c18,#f0f3f0);--soft:light-dark(#414642,#bec6c0);--line:light-dark(#8f8f8f,#657068);--mat:light-dark(#d6d6d6,#373737);--stop:#b8240c;
- --green:light-dark(#075a28,#84e0a0);--amber:light-dark(#744300,#ffc35a);--red:light-dark(#a01508,#ffa195)}
+ --green:light-dark(#065726,#84e0a0);--amber:light-dark(#6e3f00,#ffc35a);--red:light-dark(#951306,#ffa195)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -71,7 +71,7 @@ main{display:grid;grid-template-columns:minmax(330px,440px) minmax(0,1fr);gap:20
 .key dt{font-weight:500}.key dd{margin:0}
 .look .base{color:var(--soft);font-size:14px;font-weight:400}
 .green{color:var(--green)}.amber{color:var(--amber)}.red{color:var(--red)}
-.look[aria-pressed=true],.bases label:has(:checked),.key [aria-current]{--green:light-dark(#84e0a0,#075a28);--amber:light-dark(#ffc35a,#744300);--red:light-dark(#ffa195,#a01508)}
+.look[aria-pressed=true],.bases label:has(:checked),.key [aria-current]{--green:light-dark(#84e0a0,#065726);--amber:light-dark(#ffc35a,#6e3f00);--red:light-dark(#ffa195,#951306)}
 .look[aria-pressed=true]{background:var(--ink);color:var(--ground)}
 .look[aria-pressed=true] :is(.no,.base){color:inherit}
 .strip{display:grid;grid-template-columns:repeat(8,1fr);height:30px;background:var(--field)}
@@ -148,7 +148,7 @@ dialog .stop{background:var(--stop);color:#fff;padding:14px 16px}
 .tweaks select{font:inherit;min-height:44px;grid-column:1/-1}.tweaks label.changed b::after,.name .dot{content:"";display:inline-block;width:7px;height:7px;margin-left:7px;border-radius:50%;background:currentColor;vertical-align:middle}
 .alarm{display:grid;gap:10px;justify-items:start;padding:12px 14px;border:2px solid currentColor}.alarm :is(p,li){color:var(--ink)}.alarm p b:first-child{color:inherit}.alarm ul{margin:0;padding-left:20px}.alarm.red{color:var(--red)}.alarm.amber{color:var(--amber)}.alarm button{color:var(--ink);border-color:var(--ink)}
 #alerts:empty{display:none}#alerts{display:grid;gap:10px}.name .alert{display:inline-block;min-width:18px;margin-left:7px;padding:0 5px;border:1px solid currentColor;font:700 13px/17px Fira,sans-serif;text-align:center}.name .alert.red{color:var(--red)}.name .alert.amber{color:var(--amber)}
-.look[aria-pressed=true]{--red:light-dark(#ffa195,#a01508)}
+.look[aria-pressed=true]{--red:light-dark(#ffa195,#951306)}
 dialog .info{margin:0;background:var(--ground)}
 dialog code{overflow-wrap:anywhere;font:14px/1.4 ui-monospace,Consolas,monospace}
 .check{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 12px;cursor:pointer}
@@ -177,6 +177,10 @@ dialog code{overflow-wrap:anywhere;font:14px/1.4 ui-monospace,Consolas,monospace
  footer{padding-inline:16px}footer h2{font-size:16px}footer p{font-size:14px}footer button{flex:none}
 }
 .marked{display:flex;align-items:center;gap:8px}.name .alert.amber{border:0;padding:0;min-width:0;vertical-align:-3px}.name .fault svg,.alert svg,.marked svg{display:inline-block;height:20px;width:auto;flex:none}.name .alert svg{height:17px}
+@media(max-width:440px){      /* the base mode under the name: a name must not break inside a word */
+ .look,.cols{grid-template-columns:24px 46px minmax(0,1fr) 34px;row-gap:0}.cols{font-size:12px}
+ :is(.look,.cols)>:nth-child(-n+4){grid-row:1/3}:is(.look,.cols)>:nth-child(3){grid-row:1}:is(.look,.cols)>:nth-child(5){grid-area:2/3;text-align:left}
+}
 .mouse{display:none}@media(min-width:861px) and (pointer:fine){.mouse{display:block}.moves{display:none}}      /* where looks can be dragged, and removed in the table */
 .value{margin:0 0 10px}.value+p{margin:-8px 0 10px}
 /* Advanced: beside the photo, scrolls with the page; on a phone a sheet from below, with the photo above it */

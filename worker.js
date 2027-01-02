@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 ClockworkIdiot
-// One Python (Pyodide) in the background. Runs lib/gui_engine.py; engine.js says what it does. All files come from this page's own folder.
+// One Python (Pyodide) in the background, started by engine.js, which sets base: the address of the page's folder. Runs lib/gui_engine.py; engine.js says what it does. All files come from this page's own folder.
 let python, call, now;                                       // now: the number of the call that is running
 const say = (part, label) => self.postMessage({id: now, part, label});
 async function start({bundle, sha256, numpy}) {
-  importScripts("pyodide/pyodide.js");
-  const packed = fetch(bundle).then(r => { if (!r.ok) throw new Error(`${bundle}: ${r.status}`); return r.arrayBuffer(); });
+  importScripts(base + "pyodide/pyodide.js");
+  const packed = fetch(base + bundle).then(r => { if (!r.ok) throw new Error(`${bundle}: ${r.status}`); return r.arrayBuffer(); });
   packed.catch(() => {});                                     // reported below
   say(.1);
-  python = await loadPyodide({indexURL: new URL("pyodide/", self.location.href).href, stdout: () => {}, stderr: () => {}});
+  python = await loadPyodide({indexURL: base + "pyodide/", stdout: () => {}, stderr: () => {}});
   say(.7);
   if (numpy) await python.loadPackage("numpy", {messageCallback: () => {}});
   const zip = await packed, hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256", zip))].map(b => b.toString(16).padStart(2, "0")).join("");

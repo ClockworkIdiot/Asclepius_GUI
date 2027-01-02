@@ -4,9 +4,13 @@
 export class Refused extends Error {}                         // the user can put it right; the text is for the user
 export class NoMemory extends Error {}
 
+// A worker that starts from a blob is under this page's security policy (index.html): it can ask no other site. One that starts from its own address is not,
+// because GitHub Pages sends no policy along
+const BASE = new URL(".", import.meta.url).href, START = URL.createObjectURL(new Blob([`self.base = ${JSON.stringify(BASE)}; importScripts(base + "worker.js");`], {type: "text/javascript"}));
+
 class Python {                                                // one worker. Calls are answered in order
   constructor(camera, numpy) {
-    this.worker = new Worker("worker.js"); this.open = new Map(); this.next = 0; this.busy = 0;
+    this.worker = new Worker(START); this.open = new Map(); this.next = 0; this.busy = 0;
     this.worker.onmessage = ({data}) => {
       const o = this.open.get(data.id);
       if (data.part !== undefined) return void o?.tell?.(data.part, data.label);      // still at it
