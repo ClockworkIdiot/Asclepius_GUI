@@ -2,8 +2,91 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<title>Asclepius log reader</title>
-<meta http-equiv="refresh" content="0; url=log.html">
+<title>Asclepius look builder</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Put your own LUTs on an Olympus PEN E-PL8. Runs in your browser: no file is uploaded.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
 </head>
-<body><p><a href="log.html">Asclepius log reader</a></p></body>
+<body>
+<p id="warning" class="warning" role="status">The page is loading. If this line stays, the page was opened as a file on your computer. It only works from a web address.</p>
+
+<header>
+  <div><h1>Asclepius look builder</h1><p id="version"></p></div>
+  <div class="tools">
+    <button id="open-set">Open look set</button>
+    <button id="save-set">Save look set</button>
+  </div>
+</header>
+
+<section id="firmware" aria-label="Firmware file"></section>
+
+<section id="intro" aria-labelledby="list-title">
+  <div class="head"><h2 id="list-title">Step 2: Select Your Looks</h2><span id="count"></span></div>
+  <p class="soft gap">The ΔE₀₀ value is an indication of how closely the camera can match the original LUT. Lower ΔE₀₀ values are better.</p>
+  <p class="soft gap mouse">Click &amp; drag looks in the list to re-order them</p>
+  <details class="info" id="fitting">
+      <summary>Detailed Look Fitting Info</summary>
+      <h3>How it works</h3>
+      <p>The E-PL8 cannot directly load a LUT. A look is made from tools the camera has: a colour mix, a curve each for red, green and blue, and a brightness curve, all on top of one of its own picture modes. The builder looks for the settings that come closest to your LUT.</p>
+      <ul>
+        <li><b>The goal</b> is your LUT applied to a photo taken on Natural.</li>
+        <li><b>Every colour base mode is tried,</b> and the best one is suggested. You can pick another.</li>
+        <li><b>The way an <span style="white-space:nowrap">E-PL8</span> handles colours internally has been measured and modelled.</b> The ΔE₀₀ value is derived from 500 colours that were not used in the fitting process.</li>
+      </ul>
+      <h3>What is changed automatically</h3>
+      <p>Every LUT is checked, and some are adjusted to suit the camera. The page of the look says when this was done.</p>
+      <ul>
+        <li><b>Nearly black and white LUTs become fully black and white.</b> If the tint is too faint to notice, it is removed and the look goes on Monotone. You can then adjust the look again on the camera, with its toning and colour filters. A LUT with a visible tint keeps it and stays on a colour base mode, unless you pick Monotone.</li>
+        <li><b>Lifted (faded) blacks are lowered,</b> because they make the camera's live view noisy in very dim light. Choose Full on the page of the look to keep more of the fade. On Monotone the fade stays as it is in the LUT.</li>
+        <li><b>Colours that are too strong are weakened</b> if they go beyond what the camera's colour mix can hold.</li>
+      </ul>
+      <h3>What the ΔE₀₀ values mean</h3>
+      <p>ΔE₀₀ is the CIEDE2000 colour difference: how different two colours look to the eye. 0 means no difference, and a difference of about 1 is just visible. The value of a look is the average over many colours, so single colours can be closer or further off.</p>
+      <div id="scale"></div>
+      <h3>Limitations</h3>
+      <ul>
+        <li><b>Single colours:</b> a LUT can change only the greens, for example. These tools move all colours together, so such LUTs are matched less closely. You can adjust single colours on the camera afterwards, with the H/S/L Wheel.</li>
+        <li><b>Very strong colours</b> can be clearly off, even when the number is good.</li>
+        <li><b>Tinted shadows</b> come out weaker than in the LUT. The camera fades pale colours in dark tones, a little more at high ISO.</li>
+        <li><b>LUTs made for LOG footage</b> do not suit photos.</li>
+      </ul>
+      <p>The builder currently only supports 3D LUTs in .cube format.</p>
+  </details>
+</section>
+
+<main>
+  <section id="list" aria-labelledby="list-title">
+    <div class="cols"><span>Slot</span><span>Colours</span><span>Look name</span><span title="CIEDE2000 colour difference">ΔE₀₀</span><span>Base mode</span></div>
+    <ol id="looks"></ol>
+    <button id="group" class="link" hidden>Auto-Order</button>
+    <div id="drop"></div>
+  </section>
+  <section id="detail" aria-live="polite" aria-label="Chosen look"></section>
+</main>
+
+<details class="info" id="about">
+  <summary>About and licences</summary>
+  <nav aria-label="Links"><a href="https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/main/docs/WEB-BUILDER-GUIDE.md" target="_blank" rel="noopener">Guide</a> <a href="https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/main/docs/DISCLAIMER.md" target="_blank" rel="noopener">Disclaimer</a> <a href="https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/main/docs/KNOWN-ISSUES.md" target="_blank" rel="noopener">Known issues</a> <a href="https://github.com/ClockworkIdiot/Asclepius_E-PL8/issues" target="_blank" rel="noopener">Report a problem</a> <a href="https://github.com/ClockworkIdiot/Asclepius_E-PL8" target="_blank" rel="noopener">Source code</a></nav>
+  <ul>
+    <li><b>The builder:</b> free software under the <a href="licences/GPL-3.0.txt" target="_blank" rel="noopener">GNU General Public License, version 3</a>. Copyright 2026 ClockworkIdiot. The files of this page are in <a href="https://github.com/ClockworkIdiot/Asclepius_GUI" target="_blank" rel="noopener">Asclepius_GUI</a>.</li>
+    <li><b>The 15 Asclepius looks:</b> <a href="licences/CC-BY-NC-SA-4.0.txt" target="_blank" rel="noopener">Creative Commons BY-NC-SA 4.0</a>. You may share and change them, but not for commercial use. Name the source and keep the same licence.</li>
+    <li><b>Your own LUTs:</b> the licence of a LUT also applies to the look and the firmware file made from it.</li>
+    <li><b>Python in the browser:</b> Pyodide 0.29.3 (<a href="licences/Pyodide-MPL-2.0.txt" target="_blank" rel="noopener">Mozilla Public License 2.0</a>), Python 3.13.2 (<a href="licences/Python-LICENSE.txt" target="_blank" rel="noopener">Python Software Foundation License</a>) and numpy 2.2.5 (<a href="licences/numpy-LICENSE.txt" target="_blank" rel="noopener">BSD licence</a>).</li>
+    <li><b>Font:</b> Fira Sans (<a href="fonts/OFL.txt" target="_blank" rel="noopener">SIL Open Font License 1.1</a>).</li>
+    <li><b>Sample photos:</b> the night street is from StockSnap (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>). The snow and hummingbird photos: copyright 2026 ClockworkIdiot.</li>
+  </ul>
+  <p class="soft">Links open in a new tab.</p>
+</details>
+
+<footer>
+  <div><h2>Step 3: Build Your Firmware</h2><p id="state"></p></div>
+  <button id="build" class="primary">Build firmware</button>
+</footer>
+
+<dialog id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
 </html>

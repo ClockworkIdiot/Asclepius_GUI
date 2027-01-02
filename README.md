@@ -1,7 +1,18 @@
-# Asclepius log reader
+# Asclepius look builder
 
-Reads the diagnostic log (`EPL8LOG.DAT`) of an Olympus PEN E-PL8 with the [Asclepius firmware mod](https://github.com/ClockworkIdiot/Asclepius_E-PL8) and shows it in plain words.
+Makes firmware for the Olympus PEN E-PL8 with the [Asclepius firmware mod](https://github.com/ClockworkIdiot/Asclepius_E-PL8), in the browser.
 
-It runs in the browser. The log stays on your computer and is never uploaded.
+- **[Look builder](https://clockworkidiot.github.io/Asclepius_GUI/):** pick, adjust and order the looks, add your own LUTs, and build the firmware file. [How to use it](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/main/docs/WEB-BUILDER-GUIDE.md)
+- **[Log reader](https://clockworkidiot.github.io/Asclepius_GUI/log.html):** shows the camera's diagnostic log (`EPL8LOG.DAT`) in plain words.
 
-Licence: GPL-3.0-only (`LICENSE`). The Fira Sans fonts have their own licence (`fonts/OFL.txt`).
+Your files stay on your computer. Nothing is uploaded. The official firmware is not included: you need your own copy.
+
+**Unofficial. Flashing modified firmware can permanently break your camera. You use it entirely at your own risk.** Read the [disclaimer](https://github.com/ClockworkIdiot/Asclepius_E-PL8/blob/main/docs/DISCLAIMER.md) first.
+
+Please report problems in the [main repository](https://github.com/ClockworkIdiot/Asclepius_E-PL8/issues).
+
+## Licences
+
+Code: GPL-3.0-only (`LICENSE`). The 15 Asclepius looks and their LUTs (`looks/`): CC BY-NC-SA 4.0. Python, numpy, Pyodide, the fonts and the photos have their own licences, see `licences/` and `fonts/OFL.txt`.
+
+Asclepius is not made, endorsed or supported by OM Digital Solutions or Olympus.

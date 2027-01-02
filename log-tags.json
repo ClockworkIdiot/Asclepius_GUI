@@ -129,6 +129,7 @@
   "0x8135": "Fine grain: mask of the noise buffer (0 = no spare columns, so no new place)",
   "0x0204": "halation glow made, value = width << 16 | height << 8 | colour << 4 | strength (colour 0 Neutral, 1 Warm, 2 Red)",
   "0x0205": "halation glow skipped, value = picture mode word",
-  "0x8205": "halation glow: first pixel above the limit as the camera made it, value = 0, colour 2, colour 1, brightness (shows which colour is Cb)"
+  "0x8205": "halation glow: first pixel above the limit as the camera made it, value = 0, colour 2, colour 1, brightness (shows which colour is Cb)",
+  "0x0e00": "ISO-Auto Min. Shutter: what decides the time at which the ISO rises, value = result << 16 | mode << 8 | row (0 Off, 1 to 8 = 1/15 to 1/2000) ; result 0 the camera's rule (Off), 1 our time, 2 the camera's rule because of a flash, 3 ISO not on Auto ; each once per photo or change (mode: 3 P, 4 A, 69 and up art filters)"
  }
 }
